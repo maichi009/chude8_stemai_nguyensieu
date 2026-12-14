@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chủ đề 8 – Phiếu học tập buổi 1</title>
+<style>
+:root{--bg:#f6f7fb;--c:#fff;--t:#1d2433;--m:#5d6679;--a:#2a5bd7;--ok:#16794a;--no:#c0392b;--b:#d8dce6}
+@media(prefers-color-scheme:dark){:root{--bg:#141821;--c:#1e2430;--t:#e8ebf3;--m:#9aa4b8;--a:#7ea2ff;--ok:#4cc38a;--no:#ff7b6b;--b:#343c4d}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--t)}
+main{max-width:860px;margin:auto;padding:12px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:16px;margin:12px 0}
+h1{font-size:1.3rem;margin:.2em 0}h2{font-size:1.1rem;margin:1em 0 .4em}p.s{color:var(--m);margin:.2em 0}
+input,select,textarea,button{font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--b);border-radius:8px;padding:7px 9px;max-width:100%}
+input,textarea{width:100%}input[type=checkbox]{width:auto}td input,td select{width:100%;min-width:62px}
+textarea{resize:vertical}button{cursor:pointer;background:var(--a);color:#fff;border:0;font-weight:600}
+button.g{background:var(--bg);color:var(--t);border:1px solid var(--b)}
+nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+nav button{background:var(--c);color:var(--t);border:1px solid var(--b)}nav button.on{background:var(--a);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{border:1px solid var(--b);padding:4px 6px;text-align:left}
+.w{overflow-x:auto}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 150px}
+canvas{border:1px dashed var(--m);border-radius:8px;background:#fff;touch-action:none;max-width:100%}
+.res{margin-top:12px;padding:12px;border-radius:10px;border:2px solid var(--a);display:none}
+.res div{margin:3px 0}.ok{color:var(--ok)}.no{color:var(--no)}.tc{color:var(--m)}.sc{font-weight:700;font-size:1.1rem}
+.hide{display:none}.mean{font-weight:700;color:var(--a)}
+@media print{nav,.noprint{display:none}}
+</style></head><body><main>
+
+<div id="login" class="card">
+<h1>CLB STEM – AI THCS Nguyễn Siêu</h1>
+<p class="s">Chủ đề 8: Nhạc cụ tự chế – Buổi 1: Cùng một cái chai</p>
+<h2>Đăng nhập</h2>
+<div class="row"><input id="lu" placeholder="Họ và tên"><input id="lc" placeholder="Lớp (vd: 6A)"><select id="lg"><option value="">Nhóm</option><option>A</option><option>B</option></select><input id="lp" type="password" inputmode="numeric" maxlength="4" placeholder="Mã PIN 4 số"></div>
+<p class="s">Lần đầu: tự đặt PIN 4 số và nhớ lấy. Lần sau nhập đúng tên + lớp + PIN để mở lại bài đã làm. Bài được lưu trong trình duyệt của máy này; bấm “Gửi bài” để nộp cho thầy cô.</p>
+<p><button onclick="login()">Vào học</button> <span id="le" class="no"></span></p>
+</div>
+
+<div id="app" class="hide">
+<div class="card row noprint"><div><b id="who"></b><div class="s p" id="sv" style="color:var(--m);font-size:.85rem"></div></div>
+<button onclick="submitW()">📤 Gửi bài</button><button class="g" onclick="dl()">⬇ Tải .json</button><button class="g" onclick="window.print()">🖨 In</button><button class="g" onclick="logout()">Đăng xuất</button></div>
+<nav id="nav"></nav><div id="pages"></div>
+</div>
+
+<script>
+// ===== CẤU HÌNH =====
+// Dán URL Google Apps Script (Web app) vào đây để nhận bài của học sinh vào Google Sheet. Để trống = chỉ lưu trên máy + tải file.
+const SUBMIT_URL="https://script.google.com/macros/s/AKfycbw6R9NiOe4mt89dBst1Lu81H3wiGaZexjhtFSONHNdloPSwAOVT-o4aZOtk3sC6t4Sb/exec";
+// =====================
+const LV=['Rỗng','1/4 chai','1/2 chai','3/4 chai','Gần đầy'];
+let S={},U=null;
+const $=s=>document.querySelector(s),g=k=>(S[k]??'')+'';
+const nz=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
+const I=(k,p='')=>`<input data-k="${k}" placeholder="${p}">`;
+const N=k=>`<input data-k="${k}" type="number" step="any" inputmode="decimal">`;
+const T=(k,r=2,p='')=>`<textarea data-k="${k}" rows="${r}" placeholder="${p}"></textarea>`;
+const SEL=(k,o)=>`<select data-k="${k}"><option value="">—</option>${o.map(x=>`<option>${x}</option>`).join('')}</select>`;
+const CV=k=>`<div><canvas data-w="${k}" width="300" height="100"></canvas><br><button class="g" onclick="clr('${k}')">Xoá hình</button></div>`;
+const GB=n=>`<p class="noprint"><button onclick="grade(${n})">✅ Chấm phiếu này</button></p><div class="res" id="res${n}"></div>`;
+
+const P=[
+// ---------- PHIẾU 1
+{t:'Phiếu 1',h:`<div class="card"><h1>PHIẾU 1 — Âm từ đâu ra? Dự đoán của em</h1>
+<h2>A. Ba trạm rung — cái gì đang rung? Làm sao cho âm cao hơn?</h2>
+<div class="w"><table><tr><th>Trạm</th><th>Cái gì đang rung?</th><th>Âm cao hơn khi …</th></tr>
+<tr><td>Thước kẻ</td><td>${I('p1.a1')}</td><td>${I('p1.b1')}</td></tr>
+<tr><td>Dây chun</td><td>${I('p1.a2')}</td><td>${I('p1.b2')}</td></tr>
+<tr><td>Trống gạo</td><td>${I('p1.a3')}</td><td>${I('p1.b3')}</td></tr></table></div>
+<p>Có âm nào phát ra mà không có thứ gì rung không? ${SEL('p1.q',['Có','Không'])}</p>
+<h2>B. Dự đoán (Prediction) — tự viết, không trao đổi</h2>
+<p>Rót thêm nước vào chai thì âm của chai sẽ: ${SEL('p1.pred',['cao lên','trầm đi','không đổi'])}</p>
+<p>Vì sao em nghĩ vậy?</p>${T('p1.why',3)}
+<h2>C. Sau buổi học — dự đoán của em đúng đến đâu? Vì sao?</h2>${T('p1.after',3,'Viết ở cuối buổi 1')}
+${GB(0)}</div>`,
+gr(r){
+ const it=(k,l,re,hint)=>{const v=g(k);if(!v.trim())return r.push(['no',l+': chưa điền']);re.test(nz(v))?r.push(['ok',l+': đúng']):r.push(['no',l+': chưa đúng — '+hint])};
+ it('p1.a1','Thước kẻ',/thuoc/,'hãy nói rõ phần nào của vật đang rung');
+ it('p1.a2','Dây chun',/day|chun/,'nhìn kĩ dây khi gảy');
+ it('p1.a3','Trống gạo',/mang|bat|boc/,'hạt gạo nảy vì cái gì rung bên dưới?');
+ ['p1.b1','p1.b2','p1.b3'].forEach((k,i)=>g(k).trim()?r.push(['tc',['Thước','Dây chun','Trống gạo'][i]+' – “âm cao hơn khi”: thầy cô xem']):r.push(['no','Cột “âm cao hơn khi” trạm '+(i+1)+': chưa điền']));
+ g('p1.q')?(g('p1.q')=='Không'?r.push(['ok','Câu hỏi “có âm nào không rung”: đúng (mọi âm đều do vật rung)']):r.push(['no','Câu hỏi “có âm nào không rung”: thử lại ở ba trạm nhé'])):r.push(['no','Chưa chọn Có/Không']);
+ r.push(g('p1.pred')?['ok','Dự đoán (phần B) đã ghi. Dự đoán không bao giờ bị chấm sai!']:['no','Chưa ghi dự đoán']);
+ r.push(g('p1.after').trim()?['tc','Phần C: thầy cô đọc và ghi nhận']:['tc','Phần C: viết ở cuối buổi 1']);}},
+// ---------- PHIẾU 2
+{t:'Phiếu 2',h:`<div class="card"><h1>PHIẾU 2 — Đề xuất cách đo và bảng đo</h1><p class="s">Đo bằng phyphox, chế độ Audio Autocorrelation.</p>
+<div class="row">${SEL('p2.grp',['Nhóm A','Nhóm B'])}${I('p2.mem','Thành viên')}</div>
+<p>Cách tạo âm của nhóm: ${SEL('p2.how',['gõ bằng đũa','thổi ngang miệng chai'])}</p>
+<h2>A. Đề xuất (Planning a fair test)</h2>
+<p>Thay đổi cái gì? (independent variable)</p>${I('p2.iv')}
+<p>Đo cái gì? Đơn vị? (dependent variable)</p>${I('p2.dv')}
+<p>Giữ nguyên những gì? (control variables)</p>${T('p2.cv',2)}
+<p>Kiểm soát viên nhóm bạn đã duyệt:</p>${I('p2.kv')}
+<h2>B. Bảng đo — mỗi mức đo ba lần</h2><p class="s">Lần nào khác hẳn hai lần kia: khoanh lại, đo lại. Ví dụ mẫu: 612, 618, 615 Hz → (612 + 618 + 615) : 3 = 615 Hz.</p>
+<div class="w"><table><tr><th>Mức nước</th><th>Lần 1 (Hz)</th><th>Lần 2 (Hz)</th><th>Lần 3 (Hz)</th><th>Trung bình (Hz)</th><th>Người đo</th></tr>
+${LV.map((l,i)=>`<tr><td>${l}</td>${[1,2,3].map(j=>`<td>${N('p2.m'+i+'.'+j)}</td>`).join('')}<td class="mean" data-o="m${i}">–</td><td>${I('p2.n'+i)}</td></tr>`).join('')}</table></div>
+<p class="s">Cột “Trung bình” tự tính để em đối chiếu với phép tính viết tay của mình.</p>
+<p>Kết luận: rót thêm nước thì tần số ${SEL('p2.k1',['tăng','giảm','không đổi'])}, âm ${SEL('p2.k2',['cao lên','trầm đi','không đổi'])}</p>
+${GB(1)}</div>`,
+gr(r){
+ const med=a=>[...a].sort((x,y)=>x-y)[1];let n=0;
+ LV.forEach((l,i)=>{const v=[1,2,3].map(j=>g('p2.m'+i+'.'+j)).filter(x=>x!=='').map(Number);
+  if(v.length<3)return r.push(['no',l+': mới có '+v.length+'/3 lần đo']);n++;
+  const m=med(v),bad=v.filter(x=>Math.abs(x-m)>0.25*m);
+  bad.length?r.push(['no',l+': số '+bad.join(', ')+' khác hẳn các lần kia — khoanh lại và đo lại (kết quả bất thường)']):r.push(['ok',l+': ba lần đo nhất quán']);});
+ r.push(n==5?['ok','Đủ 15 lần đo']:['no','Chưa đủ 15 lần đo']);
+ r.push(['tc','Phần A (biến độc lập – phụ thuộc – kiểm soát): thầy cô và Kiểm soát viên xem'+(/nuoc/.test(nz(g('p2.iv')))&&/hz|tan so/.test(nz(g('p2.dv')))?' — gợi ý: em đã nêu lượng nước và tần số (Hz) 👍':'')]);
+ const f=(i)=>{const v=[1,2,3].map(j=>+g('p2.m'+i+'.'+j));return v.every(x=>x>0)?(v[0]+v[1]+v[2])/3:null},a=f(0),b=f(4);
+ if(!g('p2.k1')||!g('p2.how'))return r.push(['no','Chọn cách tạo âm và kết luận trước khi chấm kết luận']);
+ if(a&&b){const up=b>a;r.push((g('p2.k1')=='tăng')==up&&g('p2.k1')!='không đổi'?['ok','Kết luận khớp với số đo của chính em']:['no','Kết luận chưa khớp với trung bình “Rỗng” và “Gần đầy” em đo được'])}
+ r.push((g('p2.how').startsWith('gõ')?g('p2.k1')=='giảm':g('p2.k1')=='tăng')?['ok','Kết luận hợp với cách tạo âm đã chọn']:['no','Hãy xem lại: cách tạo âm này thì cái gì rung?']);
+ r.push(((g('p2.k1')=='tăng')==(g('p2.k2')=='cao lên')&&g('p2.k2'))?['ok','“Tần số” và “cao – trầm” nhất quán']:['no','Tần số tăng ↔ âm cao lên; tần số giảm ↔ âm trầm đi']);}},
+// ---------- PHIẾU 3
+{t:'Phiếu 3',h:`<div class="card"><h1>PHIẾU 3 — Ai sai? Và nhìn thấy âm</h1>
+<div class="row">${I('p3.name','Họ tên (nếu khác)')}</div>
+<h2>A. Hai nhóm, hai kết luận</h2><p class="s">Nhập tần số trung bình của hai nhóm (từ bảng của lớp) — đồ thị tự vẽ: <b style="color:#d62828">đỏ = gõ (Nhóm A)</b>, <b style="color:#2a5bd7">xanh = thổi (Nhóm B)</b>.</p>
+<div class="w"><table><tr><th>Mức nước</th>${LV.map(l=>`<th>${l}</th>`).join('')}</tr>
+<tr><td>Gõ – A (Hz)</td>${LV.map((l,i)=>`<td>${N('p3.a'+i)}</td>`).join('')}</tr>
+<tr><td>Thổi – B (Hz)</td>${LV.map((l,i)=>`<td>${N('p3.b'+i)}</td>`).join('')}</tr></table></div>
+<div id="ch" class="w"></div>
+<p>Xu hướng khi thêm nước — Nhóm A (gõ): ${SEL('p3.ta',['tăng','giảm'])} &nbsp; Nhóm B (thổi): ${SEL('p3.tb',['tăng','giảm'])}</p>
+<p>Em tính trung bình mức ${SEL('p3.lv',LV)}: (${N('p3.c1')} + ${N('p3.c2')} + ${N('p3.c3')}) : 3 = ${N('p3.cm')} Hz</p>
+<h2>B. Vậy ai sai?</h2>
+<div class="row"><div>Khi gõ, cái gì rung?${I('p3.g')}</div><div>Khi thổi, cái gì rung?${I('p3.t')}</div></div>
+<h2>C. Nhìn thấy âm — vẽ dạng sóng trên Audio Scope</h2>
+<div class="row"><div>Gõ nhẹ${CV('p3.w1')}</div><div>Gõ mạnh (cùng chai)${CV('p3.w2')}</div></div>
+<p>Gõ mạnh hơn thì sóng ${SEL('p3.s1',['cao hơn','thấp hơn','không đổi'])}; số đỉnh ${SEL('p3.s2',['nhiều hơn','ít hơn','không đổi'])}</p>
+<p><i>Mở rộng:</i> đứng cách một bức tường lớn, vỗ tay thật mạnh. Có nghe tiếng vang (echo) không? Vì sao?</p>${T('p3.echo',2)}
+${GB(2)}</div>`,
+gr(r){
+ r.push(g('p3.ta')=='giảm'?['ok','Nhóm A (gõ): tần số giảm khi thêm nước — đúng']:['no','Nhóm A (gõ): xem lại đồ thị']);
+ r.push(g('p3.tb')=='tăng'?['ok','Nhóm B (thổi): tần số tăng khi thêm nước — đúng']:['no','Nhóm B (thổi): xem lại đồ thị']);
+ const v=[1,2,3].map(j=>g('p3.c'+j)),m=(+v[0]+ +v[1]+ +v[2])/3;
+ v.every(x=>x!=='')&&g('p3.cm')!==''?(Math.abs(m-g('p3.cm'))<0.6?r.push(['ok','Phép tính trung bình đúng ('+m.toFixed(1)+' Hz)']):r.push(['no','Phép tính trung bình chưa đúng — tính lại (a + b + c) : 3'])):r.push(['no','Phép tính trung bình: chưa điền đủ']);
+ const it=(k,l,re,h)=>{const x=g(k);!x.trim()?r.push(['no',l+': chưa điền']):re.test(nz(x))?r.push(['ok',l+': đúng']):r.push(['no',l+': chưa đúng — '+h])};
+ it('p3.g','Khi gõ',/(chai|thuy tinh).*nuoc|nuoc.*(chai|thuy tinh)|chai|thuy tinh/,'cái gì bị đũa gõ vào?');
+ it('p3.t','Khi thổi',/khong khi|cot khi/,'bên trên mặt nước có gì?');
+ r.push(['ok','Kết luận: cả hai nhóm đều đúng — chỉ là cái rung khác nhau 🎉']);
+ r.push(g('p3.s1')=='cao hơn'?['ok','Gõ mạnh → sóng cao hơn (biên độ lớn hơn): đúng']:['no','Gõ mạnh → sóng thế nào? Xem lại Audio Scope']);
+ r.push(g('p3.s2')=='không đổi'?['ok','Số đỉnh không đổi (tần số không đổi): đúng']:['no','Số đỉnh khi gõ nhẹ/mạnh cùng một chai — thử nhìn lại']);
+ r.push(['tc','Hình vẽ dạng sóng'+(g('p3.w1')&&g('p3.w2')?'':' (chưa vẽ đủ)')+' và câu mở rộng: thầy cô xem']);}},
+// ---------- PHIẾU 4
+{t:'Phiếu 4 (lớp 7)',h:`<div class="card"><h1>PHIẾU 4 — Kiểm soát viên và giả thuyết</h1><p class="s">Dành cho các bạn lớp 7.</p>
+<h2>A. Kiểm soát nhóm bạn</h2>
+<div class="w"><table><tr><th>Mức nước</th><th>Đúng vạch</th><th>Cùng chai, cùng đũa</th><th>Cùng lực / cách thổi</th><th>Phòng đủ yên</th><th>Ghi chú</th></tr>
+${LV.map((l,i)=>`<tr><td>${l}</td>${[1,2,3,4].map(j=>`<td>${SEL('p4.r'+i+j,['✓','✗'])}</td>`).join('')}<td>${I('p4.rn'+i)}</td></tr>`).join('')}</table></div>
+<h2>B. Giả thuyết (Testable hypothesis)</h2><p>Vì sao hai nhóm ra hai kết luận ngược nhau?</p>${T('p4.h',3)}
+<p>Kiểm chứng giả thuyết bằng cách nào (làm được ngay trong phòng)?</p>${T('p4.v',3)}
+<h2>C. Bốn dạng sóng</h2>
+<div class="row">${['Gõ nhẹ','Gõ mạnh','Nốt trầm','Nốt cao'].map((l,i)=>`<div><b>${l}</b>${CV('p4.w'+i)}Biên độ ${SEL('p4.a'+i,['lớn','nhỏ'])} Tần số ${SEL('p4.f'+i,['cao','thấp'])}</div>`).join('')}</div>
+<h2>Vì sao phải đo ba lần khi số trên máy nhảy?</h2>${T('p4.why',2)}
+${GB(3)}</div>`,
+gr(r){
+ let c=0,x=0;for(let i=0;i<5;i++)for(let j=1;j<5;j++){if(g('p4.r'+i+j))c++;if(g('p4.r'+i+j)=='✗')x++}
+ r.push(['tc','Bảng kiểm soát: đã đánh dấu '+c+'/20 ô, có '+x+' ô ✗ — nhớ ghi chú lí do']);
+ const h=nz(g('p4.h'));
+ !h.trim()?r.push(['no','Giả thuyết: chưa viết']):(/rung/.test(h)&&/nuoc|cot khong khi|khong khi|thuy tinh|chai/.test(h))?r.push(['ok','Giả thuyết có nói rõ cái gì rung 👍']):r.push(['no','Giả thuyết cần nói rõ khi gõ / khi thổi thì cái gì rung']);
+ r.push(g('p4.v').trim()?['tc','Cách kiểm chứng: thầy cô đánh giá có làm được ngay trong phòng không']:['no','Chưa viết cách kiểm chứng']);
+ r.push(g('p4.a0')=='nhỏ'&&g('p4.a1')=='lớn'?['ok','Biên độ: gõ nhẹ nhỏ, gõ mạnh lớn — đúng']:['no','Biên độ gõ nhẹ / gõ mạnh: xem lại']);
+ r.push(g('p4.f2')=='thấp'&&g('p4.f3')=='cao'?['ok','Tần số: nốt trầm thấp, nốt cao cao — đúng']:['no','Tần số nốt trầm / nốt cao: xem lại (sóng sít hơn = tần số cao)']);
+ r.push(g('p4.f0')&&g('p4.f0')==g('p4.f1')?['ok','Gõ nhẹ và gõ mạnh cùng chai → cùng tần số: đúng']:['no','Cùng một chai thì gõ nhẹ và gõ mạnh có cùng tần số không?']);
+ const w=nz(g('p4.why'));!w.trim()?r.push(['no','Vì sao đo ba lần: chưa viết']):/bat thuong|nhay|sai|trung binh|chinh xac|ngau nhien|nhieu/.test(w)?r.push(['ok','Lí do đo ba lần: hợp lí']):r.push(['no','Gợi ý: nghĩ đến số “nhảy”, kết quả bất thường và trung bình']);}}
+];
+
+// ===== khung chạy =====
+function build(){
+ $('#nav').innerHTML=P.map((p,i)=>`<button onclick="show(${i})" id="nb${i}">${p.t}</button>`).join('');
+ $('#pages').innerHTML=P.map((p,i)=>`<section id="pg${i}" class="hide">${p.h}</section>`).join('');
+ show(0);
+}
+function show(n){P.forEach((_,i)=>{$('#pg'+i).classList.toggle('hide',i!=n);$('#nb'+i).classList.toggle('on',i==n)})}
+function fill(){
+ document.querySelectorAll('[data-k]').forEach(e=>{e.value=S[e.dataset.k]??''});
+ document.querySelectorAll('canvas[data-w]').forEach(c=>{const x=c.getContext('2d');x.clearRect(0,0,300,100);const d=S[c.dataset.w];if(d){const im=new Image();im.onload=()=>x.drawImage(im,0,0);im.src=d}});
+ calc();
+}
+function calc(){
+ for(let i=0;i<5;i++){const v=[1,2,3].map(j=>g('p2.m'+i+'.'+j)).filter(x=>x!=='').map(Number);
+  const e=document.querySelector(`[data-o="m${i}"]`);if(e)e.textContent=v.length==3?((v[0]+v[1]+v[2])/3).toFixed(1):'–'}
+ const A=[0,1,2,3,4].map(i=>g('p3.a'+i)),B=[0,1,2,3,4].map(i=>g('p3.b'+i)),all=[...A,...B].filter(x=>x!=='').map(Number);
+ if(!all.length){$('#ch').innerHTML='';return}
+ const lo=Math.min(...all),hi=Math.max(...all),sp=(hi-lo)||1,X=i=>50+i*70,Y=v=>150-(v-lo)/sp*120;
+ const line=(a,c)=>{const p=a.map((v,i)=>v===''?null:[X(i),Y(+v)]).filter(Boolean);return `<polyline fill="none" stroke="${c}" stroke-width="2" points="${p.map(q=>q.join(',')).join(' ')}"/>`+p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${c}"/>`).join('')};
+ $('#ch').innerHTML=`<svg viewBox="0 0 380 185" width="100%" style="max-width:520px"><text x="2" y="12" font-size="10" fill="currentColor">Cao ↑ ${hi}</text><text x="2" y="172" font-size="10" fill="currentColor">Trầm ↓ ${lo}</text>${LV.map((l,i)=>`<text x="${X(i)}" y="182" font-size="10" text-anchor="middle" fill="currentColor">${l}</text>`).join('')}${line(A,'#d62828')}${line(B,'#2a5bd7')}</svg>`;
+}
+function save(){if(!U)return;localStorage.setItem('stem8b1:'+U.id,JSON.stringify({pin:U.pin,name:U.name,cls:U.cls,S}));$('#sv').textContent='Đã lưu '+new Date().toLocaleTimeString('vi-VN')}
+document.addEventListener('input',e=>{const k=e.target.dataset?.k;if(!k)return;S[k]=e.target.value;calc();save()});
+document.addEventListener('change',e=>{const k=e.target.dataset?.k;if(k){S[k]=e.target.value;calc();save()}});
+function clr(k){S[k]='';const c=document.querySelector(`canvas[data-w="${k}"]`);c.getContext('2d').clearRect(0,0,300,100);save()}
+document.addEventListener('pointerdown',e=>{const c=e.target;if(!c.dataset?.w)return;const x=c.getContext('2d'),r=()=>c.getBoundingClientRect(),pt=ev=>[(ev.clientX-r().left)*300/r().width,(ev.clientY-r().top)*100/r().height];
+ x.lineWidth=2;x.strokeStyle='#222';x.lineCap='round';x.beginPath();x.moveTo(...pt(e));c.setPointerCapture(e.pointerId);
+ const mv=ev=>{x.lineTo(...pt(ev));x.stroke()},up=()=>{c.removeEventListener('pointermove',mv);c.removeEventListener('pointerup',up);S[c.dataset.w]=c.toDataURL();save()};
+ c.addEventListener('pointermove',mv);c.addEventListener('pointerup',up)});
+function grade(n){const r=[];P[n].gr(r);const ok=r.filter(x=>x[0]=='ok').length,no=r.filter(x=>x[0]=='no').length,box=$('#res'+n);
+ box.style.display='block';box.innerHTML=`<div class="sc">Kết quả: ${ok}/${ok+no} mục tự chấm đúng</div>`+r.map(x=>`<div class="${x[0]}">${{ok:'✓',no:'✗',tc:'👀'}[x[0]]} ${x[1]}</div>`).join('')+`<div class="tc" style="margin-top:6px;font-size:.85rem">✗ = em xem lại rồi sửa, chấm lại bao nhiêu lần cũng được. 👀 = phần thầy cô nhận xét.</div>`;
+ S['score.'+n]=ok+'/'+(ok+no);save()}
+function payload(){return{ten:U.name,lop:U.cls,nhom:S.grp||'',thoigian:new Date().toISOString(),bai:S}}
+function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload(),null,1)],{type:'application/json'}));a.download=`ChuDe8_Buoi1_${nz(U.name).replace(/\W+/g,'_')}_${U.cls}.json`;a.click()}
+async function submitW(){if(!SUBMIT_URL){alert('Thầy cô chưa cấu hình nơi nhận bài. Hãy bấm “Tải .json” và gửi file cho thầy cô nhé.');return}
+ try{await fetch(SUBMIT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload())});alert('Đã gửi bài ✓')}catch(e){alert('Gửi chưa được, hãy thử lại hoặc tải .json')}}
+function login(){const name=$('#lu').value.trim(),cls=$('#lc').value.trim(),pin=$('#lp').value.trim(),grp=$('#lg').value;
+ if(!name||!cls||!/^\d{4}$/.test(pin)){$('#le').textContent='Điền đủ họ tên, lớp và PIN 4 số.';return}
+ const id=nz(name)+'|'+nz(cls),old=JSON.parse(localStorage.getItem('stem8b1:'+id)||'null');
+ if(old&&old.pin!==pin){$('#le').textContent='Sai PIN.';return}
+ U={id,name,cls,pin};S=old?old.S:{};if(grp)S.grp=grp;
+ sessionStorage.setItem('stem8b1:cur',id);$('#login').classList.add('hide');$('#app').classList.remove('hide');
+ $('#who').textContent=`${name} – lớp ${cls}${S.grp?' – Nhóm '+S.grp:''}`;
+ if(!$('#nav').children.length)build();fill();save();if(!S['p2.grp']&&S.grp)S['p2.grp']='Nhóm '+S.grp,fill()}
+function logout(){save();U=null;S={};sessionStorage.removeItem('stem8b1:cur');$('#app').classList.add('hide');$('#login').classList.remove('hide');$('#lp').value=''}
+</script></main></body></html>
