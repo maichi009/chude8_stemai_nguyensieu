@@ -16,7 +16,7 @@ nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--b
 nav button{background:var(--c);color:var(--t);border:1px solid var(--b)}nav button.on{background:var(--a);color:#fff}
 table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{border:1px solid var(--b);padding:4px 6px;text-align:left}
 .w{overflow-x:auto}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 150px}
-canvas{border:1px dashed var(--m);border-radius:8px;background:#fff;touch-action:none;max-width:100%}
+canvas{border:1px dashed var(--m);border-radius:8px;background:#fff linear-gradient(#bbb,#bbb) 0 50%/100% 1px no-repeat;cursor:crosshair;touch-action:none;max-width:100%}
 .res{margin-top:12px;padding:12px;border-radius:10px;border:2px solid var(--a);display:none}
 .res div{margin:3px 0}.ok{color:var(--ok)}.no{color:var(--no)}.tc{color:var(--m)}.sc{font-weight:700;font-size:1.1rem}
 .hide{display:none}.mean{font-weight:700;color:var(--a)}
@@ -118,6 +118,7 @@ gr(r){
 <h2>B. Vậy ai sai?</h2>
 <div class="row"><div>Khi gõ, cái gì rung?${I('p3.g')}</div><div>Khi thổi, cái gì rung?${I('p3.t')}</div></div>
 <h2>C. Nhìn thấy âm — vẽ dạng sóng trên Audio Scope</h2>
+<p class="s">✍ Cách vẽ: đặt ngón tay (hoặc giữ chuột trái) vào <b>khung trắng</b> rồi rê để vẽ lại dạng sóng em thấy trên màn hình Audio Scope. Đường xám ở giữa là vị trí đứng yên. Vẽ sai thì bấm “Xoá hình”.</p>
 <div class="row"><div>Gõ nhẹ${CV('p3.w1')}</div><div>Gõ mạnh (cùng chai)${CV('p3.w2')}</div></div>
 <p>Gõ mạnh hơn thì sóng ${SEL('p3.s1',['cao hơn','thấp hơn','không đổi'])}; số đỉnh ${SEL('p3.s2',['nhiều hơn','ít hơn','không đổi'])}</p>
 <p><i>Mở rộng:</i> đứng cách một bức tường lớn, vỗ tay thật mạnh. Có nghe tiếng vang (echo) không? Vì sao?</p>${T('p3.echo',2)}
@@ -142,6 +143,7 @@ ${LV.map((l,i)=>`<tr><td>${l}</td>${[1,2,3,4].map(j=>`<td>${SEL('p4.r'+i+j,['✓
 <h2>B. Giả thuyết (Testable hypothesis)</h2><p>Vì sao hai nhóm ra hai kết luận ngược nhau?</p>${T('p4.h',3)}
 <p>Kiểm chứng giả thuyết bằng cách nào (làm được ngay trong phòng)?</p>${T('p4.v',3)}
 <h2>C. Bốn dạng sóng</h2>
+<p class="s">✍ Vẽ trong <b>khung trắng</b> bằng ngón tay hoặc chuột (đường xám giữa khung là vị trí đứng yên), rồi chọn biên độ và tần số bên dưới mỗi hình. Vẽ sai thì bấm “Xoá hình”.</p>
 <div class="row">${['Gõ nhẹ','Gõ mạnh','Nốt trầm','Nốt cao'].map((l,i)=>`<div><b>${l}</b>${CV('p4.w'+i)}Biên độ ${SEL('p4.a'+i,['lớn','nhỏ'])} Tần số ${SEL('p4.f'+i,['cao','thấp'])}</div>`).join('')}</div>
 <h2>Vì sao phải đo ba lần khi số trên máy nhảy?</h2>${T('p4.why',2)}
 ${GB(3)}</div>`,
